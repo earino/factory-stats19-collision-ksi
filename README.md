@@ -15,6 +15,14 @@ configs:
     path: extract/private/holdout.csv
 ---
 
+<!-- dataset-factory:links -->
+**Dataset Factory · v-49e5f30e88ed0fb3**
+
+[Dataset website](https://earino.github.io/factory-stats19-collision-ksi/versions/v-49e5f30e88ed0fb3/) · [GitHub release](https://github.com/earino/factory-stats19-collision-ksi/releases/tag/v-49e5f30e88ed0fb3) · [Hugging Face](https://huggingface.co/datasets/earino/factory-stats19-collision-ksi/tree/v-49e5f30e88ed0fb3) · [Catalogue](https://earino.github.io/dataset-factory-site/)
+
+Artifact: 35ba6e3f8161b1a3026f764d3199548da665b0d9c66925c349bd644c87dc88e3
+<!-- /dataset-factory:links -->
+
 # Will a reported road collision in Great Britain involve a killed or seriously injured casualty? Predicting collision severity from road environment and timing at the scene
 
 Given a personal-injury collision already reported to police in Great Britain, will at least one person involved be killed or seriously injured (KSI), rather than slightly injured?
