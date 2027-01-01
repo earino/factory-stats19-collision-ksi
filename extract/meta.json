@@ -1,0 +1,52 @@
+{
+  "name": "stats19-collision-ksi",
+  "description": "Given a personal-injury collision already reported to police in Great Britain, will at least one person involved be killed or seriously injured (KSI), rather than slightly injured?",
+  "target": "ksi",
+  "positive_label": 1,
+  "id_columns": [
+    "collision_index"
+  ],
+  "columns": [
+    "collision_index",
+    "collision_datetime",
+    "speed_limit",
+    "light_conditions",
+    "weather_conditions",
+    "road_surface_conditions",
+    "first_road_class",
+    "road_type",
+    "urban_or_rural_area",
+    "trunk_road_flag",
+    "police_force",
+    "local_authority_ons_district",
+    "hour_of_day",
+    "day_of_week",
+    "month",
+    "ksi"
+  ],
+  "rows": {
+    "train": 311349,
+    "eval": 100927,
+    "holdout": 101525
+  },
+  "positive_rate": {
+    "train": 0.23334907129941,
+    "eval": 0.24838744835376064,
+    "holdout": 0.2624378231962571
+  },
+  "split": {
+    "eval": {
+      "end": "2025-01-01T00:00:00.000",
+      "start": "2024-01-01T00:00:00.000"
+    },
+    "holdout": {
+      "end": "2026-01-01T00:00:00.000",
+      "start": "2025-01-01T00:00:00.000"
+    },
+    "train": {
+      "end": "2024-01-01T00:00:00.000",
+      "start": "2021-01-01T00:00:00.000"
+    }
+  },
+  "split_description": "Fixed chronological boundaries: train 2021-01-01 to 2023-12-31, eval 2024-01-01 to 2024-12-31, holdout 2025-01-01 to 2025-12-31. No embargo is required because every feature is same-row and contemporaneous (no lagged, rolling, cumulative or cross-collision features); the split is asserted disjoint at the date level and each collision appears exactly once (key = collision_index, cross-checked with collision_year + collision_ref_no). Boundaries are frozen before any metric is computed."
+}

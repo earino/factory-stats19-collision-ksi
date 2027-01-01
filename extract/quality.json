@@ -1,0 +1,423 @@
+{
+  "carry_columns": [
+    "collision_datetime"
+  ],
+  "contract": {
+    "features_documented_at": "prediction_time",
+    "limitations": [
+      "Training label timing is unverified: the construction knows the 2025 final file appeared on 2026-07-30 but has no ledger showing when each 2021-2023 row and its severity label became available, so the training rows cannot be claimed to be strictly prediction-time information sets.",
+      "Severity is partly a recording artefact: police forces adopted injury-based severity reporting at different times and slight-injury collisions are under-reported, so part of any signal from police_force, time of day or district may reflect recording practice rather than injury risk.",
+      "Predicting severity given that a collision was reported is not the same as predicting collision risk; there is no exposure denominator such as traffic volume or vehicle kilometres in this file.",
+      "The open files omit contributory factors and other sensitive fields, which are the most informative pre-outcome variables and are available only to approved researchers, so the feature set is deliberately environment-and-timing only.",
+      "The 2024 STATS19 specification changed collision variables: road surface condition lost the oil-or-diesel and mud options, and conditions and carriageway hazards was introduced as a combination of road surface condition, special conditions at site and carriageway hazards, published as carriageway_hazards. special_conditions_at_site is the 2011-format field and is blank for most 2024-2025 rows, so it is not shipped. The publisher supplies the harmonised carriageway_hazards column for every year of the current bundle, but it is read only for per-year missingness diagnostics and is not shipped either, because the frozen feature set excludes condition fields and pre-2024 harmonised values are publisher-supplied rather than an archived original. Per-year blank counts for both fields are reported in the build checks. junction_detail, junction_control and pedestrian_crossing remain excluded for cross-year comparability.",
+      "Vehicle-level attributes live in a separate table joined on collision_index and are out of scope for this single-file release.",
+      "2021 is a COVID-distorted traffic year; the frozen fallback is to move the training window to 2022-2023 and keep eval 2024 and holdout 2025 if drift diagnostics show a break.",
+      "The bundle is re-issued annually, so construction pins the current vintage and records download checksums through fetch to keep the frozen split reproducible."
+    ],
+    "training_label_timing": "unverified",
+    "use": "retrospective_research"
+  },
+  "evaluation_contract": {
+    "access": "isolated_rows",
+    "assumptions": [
+      "Field meanings come from the DfT 2025 data guide and the stats19 schema, and the live download header confirms the exact column names, but the download is one current five-year bundle, so per-row availability of each field at the collision instant during 2021-2025 is assumed rather than archived.",
+      "Only the 2025 final annual publication date (2026-07-30) is asserted; exact publication dates for the 2021-2024 final files were not captured and are recorded as unknown rather than invented.",
+      "DfT states that conditions and carriageway hazards is a new 2024 collision variable formed from road surface condition, special conditions at site and carriageway hazards, and that road surface condition lost the oil-or-diesel and mud options. The live bundle supplies the harmonised carriageway_hazards column for every year, with about 98.7 percent populated before 2024 and 97.2 percent from 2024, so the earlier premise that it is blank before 2024 is false. The build therefore excludes both special_conditions_at_site and carriageway_hazards from shipped inputs, reports per-year blank counts for both, and reports any legacy surface code still present in 2024-2025 rows instead of recoding it.",
+      "Police severity-recording practice varies by force and year (injury-based reporting rollout); police_force and local_authority_ons_district are retained as recording-practice and geography controls, not as causal risk factors.",
+      "Training labels for 2021-2023 only became available with their annual final files; because no full-row availability ledger exists, training_label_timing is recorded as unverified rather than post_outcome.",
+      "No label-derived group rates, target encodings or frequency encodings of the outcome are shipped, so the rule that eval and holdout rates must exclude scored labels holds by construction.",
+      "The 2025 final annual file is treated as the current vintage; the bundle is re-issued each year, so the construction pins the download through fetch checksums."
+    ],
+    "cross_row_audit": {
+      "auxiliary_files_review": "Only the three declared CSV artifacts are written; no fixture labels, answer scaffolds or auxiliary evaluation files are produced.",
+      "probes": [],
+      "rationale": "Every shipped feature is a same-row attribute of the collision return or is derived from that row's own date and time; there is no lagged, rolling, cumulative or cross-collision construction, so no cross-row leakage path exists."
+    },
+    "feature_evidence": {
+      "collision_datetime": {
+        "availability": "Derived at construction from the observed publisher columns date (DD/MM/YYYY) and time (24-hour HH:MM); both columns appear in the live download header. Historical per-row availability across 2021-2025 is assumed, not proven.",
+        "source": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "status": "assumed"
+      },
+      "collision_index": {
+        "availability": "Present verbatim in the live download header and documented by DfT as the unique collision key formed from collision_year and collision_ref_no; the build asserts non-empty and unique values in the shipped rows.",
+        "source": "https://assets.publishing.service.gov.uk/media/6a63900b2dc18ebe4c3b2bc8/dft-road-casualty-statistics-road-safety-open-dataset-data-guide-2025.xlsx",
+        "status": "verified"
+      },
+      "day_of_week": {
+        "availability": "Source column present in the live download header, coded 1 Sunday to 7 Saturday; the build checks the code set and its agreement with the parsed date. Prediction-time historical availability assumed.",
+        "source": "https://assets.publishing.service.gov.uk/media/6a63900b2dc18ebe4c3b2bc8/dft-road-casualty-statistics-road-safety-open-dataset-data-guide-2025.xlsx",
+        "status": "assumed"
+      },
+      "first_road_class": {
+        "availability": "Source column present in the live download header; static road classification recorded on the collision return. Prediction-time historical availability assumed.",
+        "source": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "status": "assumed"
+      },
+      "hour_of_day": {
+        "availability": "Derived at construction from the collision time column, not a separate source column; the derived value exists only where date and time parse. Historical availability assumed.",
+        "source": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "status": "assumed"
+      },
+      "light_conditions": {
+        "availability": "Source column present in the live download header; lighting recorded for the collision. Prediction-time historical availability assumed.",
+        "source": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "status": "assumed"
+      },
+      "local_authority_ons_district": {
+        "availability": "Source column present in the live download header; ONS district code kept as a string and blanked when the record carries a blank or the -1 sentinel. Prediction-time historical availability assumed.",
+        "source": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "status": "assumed"
+      },
+      "month": {
+        "availability": "Derived at construction from the collision date column, not a separate source column. Historical availability assumed.",
+        "source": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "status": "assumed"
+      },
+      "police_force": {
+        "availability": "Source column present in the live download header; retained as a recording-practice control. Prediction-time historical availability assumed.",
+        "source": "https://assets.publishing.service.gov.uk/media/6a63900b2dc18ebe4c3b2bc8/dft-road-casualty-statistics-road-safety-open-dataset-data-guide-2025.xlsx",
+        "status": "assumed"
+      },
+      "road_surface_conditions": {
+        "availability": "Source column present in the live download header and populated in every year of the bundle; the build reports codes seen and any legacy oil-or-diesel or mud code remaining in 2024-2025 rows. Prediction-time historical availability assumed.",
+        "source": "https://www.gov.uk/government/publications/stats19-collection-and-use-impacts-of-the-2024-specification/stats19-collection-and-use-initial-impacts-of-transition-to-the-2024-specification",
+        "status": "assumed"
+      },
+      "road_type": {
+        "availability": "Source column present in the live download header; static layout recorded on the collision return. Prediction-time historical availability assumed.",
+        "source": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "status": "assumed"
+      },
+      "speed_limit": {
+        "availability": "Source column present in the live download header; posted limit in mph, with negative codes mapped to blank and the published 99 unknown code kept as recorded. Prediction-time historical availability assumed.",
+        "source": "https://assets.publishing.service.gov.uk/media/6a63900b2dc18ebe4c3b2bc8/dft-road-casualty-statistics-road-safety-open-dataset-data-guide-2025.xlsx",
+        "status": "assumed"
+      },
+      "trunk_road_flag": {
+        "availability": "Source column present in the live download header; strategic-network flag recorded on the collision return. Prediction-time historical availability assumed.",
+        "source": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "status": "assumed"
+      },
+      "urban_or_rural_area": {
+        "availability": "Source column present in the live download header; static area classification recorded on the collision return. Prediction-time historical availability assumed.",
+        "source": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "status": "assumed"
+      },
+      "weather_conditions": {
+        "availability": "Source column present in the live download header; weather recorded for the collision. Prediction-time historical availability assumed.",
+        "source": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "status": "assumed"
+      }
+    },
+    "limitations": [
+      "Training label timing is unverified: the construction knows the 2025 final file appeared on 2026-07-30 but has no ledger showing when each 2021-2023 row and its severity label became available, so the training rows cannot be claimed to be strictly prediction-time information sets.",
+      "Severity is partly a recording artefact: police forces adopted injury-based severity reporting at different times and slight-injury collisions are under-reported, so part of any signal from police_force, time of day or district may reflect recording practice rather than injury risk.",
+      "Predicting severity given that a collision was reported is not the same as predicting collision risk; there is no exposure denominator such as traffic volume or vehicle kilometres in this file.",
+      "The open files omit contributory factors and other sensitive fields, which are the most informative pre-outcome variables and are available only to approved researchers, so the feature set is deliberately environment-and-timing only.",
+      "The 2024 STATS19 specification changed collision variables: road surface condition lost the oil-or-diesel and mud options, and conditions and carriageway hazards was introduced as a combination of road surface condition, special conditions at site and carriageway hazards, published as carriageway_hazards. special_conditions_at_site is the 2011-format field and is blank for most 2024-2025 rows, so it is not shipped. The publisher supplies the harmonised carriageway_hazards column for every year of the current bundle, but it is read only for per-year missingness diagnostics and is not shipped either, because the frozen feature set excludes condition fields and pre-2024 harmonised values are publisher-supplied rather than an archived original. Per-year blank counts for both fields are reported in the build checks. junction_detail, junction_control and pedestrian_crossing remain excluded for cross-year comparability.",
+      "Vehicle-level attributes live in a separate table joined on collision_index and are out of scope for this single-file release.",
+      "2021 is a COVID-distorted traffic year; the frozen fallback is to move the training window to 2022-2023 and keep eval 2024 and holdout 2025 if drift diagnostics show a break.",
+      "The bundle is re-issued annually, so construction pins the current vintage and records download checksums through fetch to keep the frozen split reproducible."
+    ],
+    "selection": {
+      "evidence": "Every shipped feature is a same-row STATS19 attribute of the collision return (speed limit, lighting, weather, road surface condition, first road class, road type, urban or rural area, trunk flag, police force, ONS district) or is derived from that row's own date and time (hour, month) or carried verbatim from the return (day of week). The live header exposes these exact names and the build asserts the shipped column list. collision_severity and every enhanced, injury-based and adjusted severity field are excluded from the inputs, no label-derived rate or encoding is shipped, and both special_conditions_at_site and carriageway_hazards are read only for missingness diagnostics and are not shipped; special_conditions_at_site is the 2011-format field that the 2024 specification folded into the harmonised conditions and carriageway hazards variable.",
+      "kind": "prediction_time"
+    },
+    "training_label_timing": "unverified",
+    "use": "retrospective_research",
+    "vintage": {
+      "evidence": "The live publisher download is a single current five-year collision bundle fetched from https://data.dft.gov.uk/road-accidents-safety-data/dft-road-casualty-statistics-collision-last-5-years.csv. Its verbatim header has 44 columns and includes collision_index, collision_severity, date, time, speed_limit, light_conditions, weather_conditions, road_surface_conditions, special_conditions_at_site, carriageway_hazards, first_road_class, road_type, urban_or_rural_area, trunk_road_flag, police_force and local_authority_ons_district. The constructed file covered exactly collision_year 2021-2025; no historical vintage archive was compared, so per-row field availability at each collision date is assumed from this current snapshot rather than proven from archived releases.",
+      "kind": "current_snapshot"
+    }
+  },
+  "event_key_column": "collision_datetime",
+  "expected_duplicate_ids": 0,
+  "external_threshold": null,
+  "features": [
+    "speed_limit",
+    "light_conditions",
+    "weather_conditions",
+    "road_surface_conditions",
+    "first_road_class",
+    "road_type",
+    "urban_or_rural_area",
+    "trunk_road_flag",
+    "police_force",
+    "local_authority_ons_district",
+    "hour_of_day",
+    "day_of_week",
+    "month"
+  ],
+  "features_documented_at": "prediction_time",
+  "high_cardinality_columns": [
+    "collision_index",
+    "collision_datetime",
+    "local_authority_ons_district"
+  ],
+  "id_columns": [
+    "collision_index"
+  ],
+  "label_source_columns": [
+    "collision_severity"
+  ],
+  "measurements": [
+    {
+      "column": "collision_datetime",
+      "frame": "STATS19 collision date DD/MM/YYYY and 24-hour HH:MM combined as a local wall-clock timestamp",
+      "unit": "timestamp"
+    },
+    {
+      "column": "speed_limit",
+      "frame": "posted speed limit at the collision location",
+      "unit": "mph"
+    },
+    {
+      "column": "hour_of_day",
+      "frame": "clock hour derived from the collision time field",
+      "unit": "hour 0-23"
+    },
+    {
+      "column": "day_of_week",
+      "frame": "DfT weekday code carried on the collision record",
+      "unit": "code 1 is Sunday through 7 is Saturday"
+    },
+    {
+      "column": "month",
+      "frame": "calendar month derived from the collision date",
+      "unit": "month 1-12"
+    },
+    {
+      "column": "collision_severity",
+      "frame": "published collision severity code used only to construct the target",
+      "unit": "code 1 is Fatal, 2 is Serious, 3 is Slight"
+    }
+  ],
+  "name": "stats19-collision-ksi",
+  "positive_label": 1,
+  "post_hoc_columns": [
+    "collision_severity",
+    "enhanced_severity_collision",
+    "collision_injury_based",
+    "collision_adjusted_severity_serious",
+    "collision_adjusted_severity_slight",
+    "number_of_casualties",
+    "number_of_vehicles"
+  ],
+  "selection": {
+    "evidence": "Selection is fixed to same-row collision-return fields and excludes every severity-derived or post-outcome column. The shipped column list declared in quality.features is the exact list asserted by the build: collision_index, collision_datetime, speed_limit, light_conditions, weather_conditions, road_surface_conditions, first_road_class, road_type, urban_or_rural_area, trunk_road_flag, police_force, local_authority_ons_district, hour_of_day, day_of_week, month and ksi. collision_severity is read only to construct ksi. No target encoding, label-derived group rate, enhanced severity, injury-based severity, adjusted severity, casualty count or vehicle count is shipped. special_conditions_at_site and carriageway_hazards are read only for reported blank counts and are not features.",
+    "kind": "prediction_time"
+  },
+  "split_windows": {
+    "eval": {
+      "end": "2025-01-01T00:00:00.000",
+      "start": "2024-01-01T00:00:00.000"
+    },
+    "holdout": {
+      "end": "2026-01-01T00:00:00.000",
+      "start": "2025-01-01T00:00:00.000"
+    },
+    "train": {
+      "end": "2024-01-01T00:00:00.000",
+      "start": "2021-01-01T00:00:00.000"
+    }
+  },
+  "splits": {
+    "train": "public/train.csv",
+    "eval": "public/eval.csv",
+    "holdout": "private/holdout.csv"
+  },
+  "target": "ksi",
+  "task": {
+    "decision_user": "A road safety analyst or police collision-recording supervisor deciding which reported collisions to flag for specialist investigation and which road-environment configurations to prioritise for engineering treatment.",
+    "features": [
+      {
+        "availability": "Column observed verbatim in the live download header. Posted limit in mph; negative codes become blank and the published 99 unknown code is kept as recorded. Historical per-row availability assumed.",
+        "evidence_url": "https://assets.publishing.service.gov.uk/media/6a63900b2dc18ebe4c3b2bc8/dft-road-casualty-statistics-road-safety-open-dataset-data-guide-2025.xlsx",
+        "meaning": "Posted speed limit at the collision location in miles per hour",
+        "name": "speed_limit"
+      },
+      {
+        "availability": "Column observed verbatim in the live download header; recorded for the collision and unchanged by the 2024 specification. Historical per-row availability assumed.",
+        "evidence_url": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "meaning": "Lighting at the time of the collision: daylight, darkness with lighting, darkness without lighting, or the unknown code",
+        "name": "light_conditions"
+      },
+      {
+        "availability": "Column observed verbatim in the live download header; recorded for the collision and unchanged by the 2024 specification. Historical per-row availability assumed.",
+        "evidence_url": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "meaning": "Weather at the time of the collision: fine, rain, snow, fog and related codes",
+        "name": "weather_conditions"
+      },
+      {
+        "availability": "Column observed verbatim in the live download header and populated in every year of the bundle. DfT removed the oil-or-diesel and mud options in 2024, and the build reports any legacy code still seen in 2024-2025 rows instead of recoding it. Historical per-row availability assumed.",
+        "evidence_url": "https://www.gov.uk/government/publications/stats19-collection-and-use-impacts-of-the-2024-specification/stats19-collection-and-use-initial-impacts-of-transition-to-the-2024-specification",
+        "meaning": "Road surface state at the time: dry, wet, snow, frost or ice, flood, plus the unknown code; the oil-or-diesel and mud options existed only before the 2024 specification",
+        "name": "road_surface_conditions"
+      },
+      {
+        "availability": "Column observed verbatim in the live download header; static road attribute. Historical per-row availability assumed.",
+        "evidence_url": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "meaning": "Class of the first road: motorway, A, B, C or unclassified",
+        "name": "first_road_class"
+      },
+      {
+        "availability": "Column observed verbatim in the live download header; static road attribute. Historical per-row availability assumed.",
+        "evidence_url": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "meaning": "Layout of the carriageway: roundabout, one-way, dual carriageway, single carriageway, slip road",
+        "name": "road_type"
+      },
+      {
+        "availability": "Column observed verbatim in the live download header; static area attribute. Historical per-row availability assumed.",
+        "evidence_url": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "meaning": "Whether the collision location is classified urban or rural",
+        "name": "urban_or_rural_area"
+      },
+      {
+        "availability": "Column observed verbatim in the live download header; static network attribute. Historical per-row availability assumed.",
+        "evidence_url": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "meaning": "Whether the road is part of the strategic trunk network",
+        "name": "trunk_road_flag"
+      },
+      {
+        "availability": "Column observed verbatim in the live download header; retained as a recording-practice control rather than a causal risk factor. Historical per-row availability assumed.",
+        "evidence_url": "https://assets.publishing.service.gov.uk/media/6a63900b2dc18ebe4c3b2bc8/dft-road-casualty-statistics-road-safety-open-dataset-data-guide-2025.xlsx",
+        "meaning": "Code of the police force area that recorded the collision",
+        "name": "police_force"
+      },
+      {
+        "availability": "Column observed verbatim in the live download header and kept as a string; blank or the -1 sentinel becomes a missing cell. Historical per-row availability assumed.",
+        "evidence_url": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "meaning": "ONS district code of the collision location",
+        "name": "local_authority_ons_district"
+      },
+      {
+        "availability": "Derived at construction from the observed time column, not a separate source column; the derived value exists only where date and time parse. Historical availability assumed.",
+        "evidence_url": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "meaning": "Clock hour from 0 to 23 derived from the collision time",
+        "name": "hour_of_day"
+      },
+      {
+        "availability": "Source column observed verbatim in the live download header and validated against the parsed date. Historical per-row availability assumed.",
+        "evidence_url": "https://assets.publishing.service.gov.uk/media/6a63900b2dc18ebe4c3b2bc8/dft-road-casualty-statistics-road-safety-open-dataset-data-guide-2025.xlsx",
+        "meaning": "DfT weekday code, 1 Sunday through 7 Saturday",
+        "name": "day_of_week"
+      },
+      {
+        "availability": "Derived at construction from the observed date column, not a separate source column. Historical availability assumed.",
+        "evidence_url": "https://docs.ropensci.org/stats19/articles/stats19.html",
+        "meaning": "Calendar month from 1 to 12 derived from the collision date",
+        "name": "month"
+      }
+    ],
+    "outcome_horizon": "Final recorded severity for that collision in the published annual STATS19 file; severity may be revised after the event where injury-based reporting is used.",
+    "population": "All collisions in the DfT five-year collision extract with collision_year in 2021-2025, a parsable date and time, and a non-missing collision_severity code in 1, 2 or 3. Rows from other years and rows with unusable timestamps or severity are counted and excluded, never recoded or imputed; eligibility uses only fields present on the record itself.",
+    "prediction_time": "At the collision, using only road-environment and timing fields recorded on the STATS19 collision return: posted speed limit, lighting, weather, road surface condition, road class, road type, rurality, trunk flag, police force and ONS district, plus hour, weekday and month. No casualty severity, casualty count, vehicle count, adjusted severity, or any site-condition field (legacy or harmonised) is an input.",
+    "question": "Given a personal-injury collision already reported to police in Great Britain, will at least one person involved be killed or seriously injured (KSI), rather than only slightly injured?",
+    "simple_references": "Majority class Slight; calendar-only model using month, day of week and hour; identity-only model using police force and district frequency encoding; single-variable rule of speed limit at or above 50 mph.",
+    "split_policy": "Fixed chronological boundaries frozen before any metric: train 2021-01-01 to 2023-12-31, eval 2024-01-01 to 2024-12-31, holdout 2025-01-01 to 2025-12-31, represented as half-open instants. No embargo because every feature is same-row and contemporaneous, and no holdout row informs the target, features, thresholds or boundaries. The split is asserted disjoint at the date level and each collision appears exactly once, with key collision_index cross-checked with collision_year and collision_ref_no.",
+    "target": "collision_severity 1 Fatal or 2 Serious maps to 1; collision_severity 3 Slight maps to 0. Missing or out-of-range severity is excluded, never imputed and never labelled negative. The shipped target column is named ksi.",
+    "usefulness": "The label is a casualty-severity assessment made after the event, while the inputs are road environment and timing known at the scene, so the task cannot be solved by copying a field: a model must combine speed limit, lighting, rurality, road class and time to beat the strong all-slight majority. It has an operational reading for which reported collisions warrant specialist investigation and an engineering reading for which configurations are associated with severe outcomes."
+  },
+  "time_column": "collision_datetime",
+  "timing": {
+    "features": {
+      "note": "STATS19 collision records are administrative police returns published as annual final files; the 2025 final collision file appeared on 2026-07-30, 211 days after the period end. Exact publication dates for the 2021-2024 final files are not captured and are treated as unknown rather than invented.",
+      "period": "A",
+      "published_days_after_period_end": 211,
+      "source_kind": "administrative_record"
+    },
+    "observations": [
+      {
+        "period": "2025",
+        "period_end": "2025-12-31",
+        "published": "2026-07-30"
+      }
+    ],
+    "prediction_instant": {
+      "citation": "DfT final annual STATS19 release; the 2025 final collision file was published 2026-07-30 and earlier years follow the same annual cadence, with exact earlier dates unasserted",
+      "days_after_period_end": 211,
+      "kind": "publication",
+      "period": "A"
+    },
+    "row_selection": {
+      "eligibility": "Eligibility uses only fields on the record itself: collision_year inside 2021-2025, a parsable DD/MM/YYYY date and 24-hour time, and collision_severity in 1, 2 or 3. The only outcome touch is requiring a recorded severity; a missing outcome is excluded rather than labelled negative, and no row is selected on the value of the label.",
+      "fields": [
+        "collision_year",
+        "date",
+        "time",
+        "collision_severity"
+      ],
+      "latest_period_used": "2025",
+      "rule": "A row is shipped when collision_year is one of 2021, 2022, 2023, 2024 or 2025, date parses as DD/MM/YYYY, time parses as a valid 24-hour clock time, and collision_severity is 1, 2 or 3; rows outside those years or without a usable timestamp or severity are excluded and counted, and the resulting instants are assigned to the fixed half-open train, eval and holdout windows."
+    }
+  },
+  "vintage": {
+    "evidence": "The download is the publisher's current single five-year collision bundle (current annual release; the 2025 final file was published 2026-07-30), observed as one 44-column CSV header read at construction. No historical vintage file was compared, so per-row field availability at each 2021-2025 collision date is assumed from a current snapshot rather than archived, and the limitation section says so.",
+    "kind": "current_snapshot"
+  },
+  "unit_validation": {
+    "checks": 6,
+    "mismatches": 0,
+    "source": "source-checks.json: unit checks",
+    "evidence_sha256": "d5393a54b3356f05a709330f15051397b40d9ca663924bc2b73b825a0a9d13af"
+  },
+  "positive_events": {
+    "train": {
+      "positives": 72653,
+      "distinct_events": 1095
+    },
+    "eval": {
+      "positives": 25069,
+      "distinct_events": 366
+    },
+    "holdout": {
+      "positives": 26644,
+      "distinct_events": 365
+    }
+  },
+  "adversarial_battery": {
+    "version": "1.0.0",
+    "ok": true,
+    "input_digest": "3c5c5a1ae08d8deaab8f1a53341f9f72dd4bd428aba6003a19840ce1c1474d80",
+    "code": {
+      "artifact_scrub.py": "8c663253e691a7b8751f9c853b40a3752a833360caafb1ea8e8f534e64af4b68",
+      "leakage_battery.py": "adbf7ee0aca0012b78cc1f1e4aeb968a23717cae30f66a02e080215e75f830e3",
+      "recovery_recipes.py": "f64c542fcda232169c95ace17421b45275194b934938c0ea4c9b68e6f844ad0e"
+    },
+    "freeze_sha256": "0e10367e25e8d2a2ef9300e4c9f21ee1c27e6146f80a5ea7ce1fe87a37714c22",
+    "all_results_sha256": "86bc6d6cfb5769e047e7a2bfcc17d802097d2403653a8adafad37a10e12533bc",
+    "detail_files": {
+      "results-0000.jsonl": {
+        "sha256": "bca5cd0448b07e42b9791cc8b2b0905c169ed94f882a465cd438840c08f3cc87",
+        "bytes": 121455
+      }
+    },
+    "exact": [],
+    "failures": [],
+    "flags": [],
+    "flag_count": 0,
+    "attempted": {
+      "heuristic": 32,
+      "statistical": 304,
+      "supervised": 480
+    },
+    "constant_or_uncovered": {
+      "heuristic": 10,
+      "statistical": 117,
+      "supervised": 231
+    },
+    "scope": {
+      "donors": [
+        "self",
+        "all"
+      ],
+      "exploratory_keys": 8,
+      "exploratory_operands": 8,
+      "max_columns": 128,
+      "scored_labels_read": false,
+      "tokens_per_column": 80,
+      "train_labels": "supervised controls only"
+    }
+  }
+}

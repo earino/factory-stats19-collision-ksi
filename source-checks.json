@@ -1,0 +1,262 @@
+{
+  "checks": [
+    {
+      "check": "five-year collision bundle size is consistent with the publisher listing",
+      "observed": "downloaded stats19_collision_last_5_years.csv at 93.1 MB",
+      "expected": "publisher lists a 97.7 MB CSV for the last five years, so anything above 50 MB is consistent with the bundled file",
+      "passed": true
+    },
+    {
+      "check": "source header exposes every required collision field verbatim",
+      "observed": "selected member: stats19_collision_last_5_years.csv | observed column names (44): collision_index, collision_year, collision_ref_no, location_easting_osgr, location_northing_osgr, longitude, latitude, police_force, collision_severity, number_of_vehicles, number_of_casualties, date, day_of_week, time, local_authority_district, local_authority_ons_district, local_authority_highway, local_authority_highway_current, first_road_class, first_road_number, road_type, speed_limit, junction_detail_historic, junction_detail, junction_control, second_road_class, second_road_number, pedestrian_crossing_human_control_historic, pedestrian_crossing_physical_facilities_historic, pedestrian_crossing, light_conditions, weather_conditions, road_surface_conditions, special_conditions_at_site, carriageway_hazards_historic, carriageway_hazards, urban_or_rural_area, did_police_officer_attend_scene_of_accident, trunk_road_flag, lsoa_of_accident_location, enhanced_severity_collision, collision_injury_based, collision_adjusted_severity_serious, collision_adjusted_severity_slight | missing required names: none",
+      "expected": "all required fields present by exact name: collision_index, collision_year, police_force, collision_severity, date, time, day_of_week, local_authority_ons_district, first_road_class, road_type, speed_limit, light_conditions, weather_conditions, road_surface_conditions, special_conditions_at_site, carriageway_hazards, urban_or_rural_area, trunk_road_flag",
+      "passed": true
+    },
+    {
+      "check": "fixed collision years 2021-2025 are present in the bundle",
+      "observed": "years found: 2021:101087, 2022:106004, 2023:104258, 2024:100927, 2025:101525 | rows outside the window counted: 0",
+      "expected": "all five fixed years present (2021, 2022, 2023, 2024, 2025); rows from other years are counted and excluded, not an error",
+      "passed": true
+    },
+    {
+      "check": "five-year bundle has the expected row scale",
+      "observed": "total rows read: 513801 | rows in 2021-2025: 513801",
+      "expected": "publisher describes roughly 95,000-110,000 collisions per year, so at least 400,000 across 2021-2025",
+      "passed": true
+    },
+    {
+      "check": "collision date and time parse under the DfT day-first and 24-hour frames",
+      "observed": "examples: 03/10/2024 16:06; 29/11/2025 16:34; 01/06/2025 22:07 | date failures: 0 | time failures: 0 | parse rate: 1.0",
+      "expected": "date is DD/MM/YYYY and time is 24-hour HH:MM; at least 99 percent of selected-year rows must parse so dropped rows cannot silently reshape the population, and unparsable rows are excluded, never imputed",
+      "passed": true,
+      "kind": "unit"
+    },
+    {
+      "check": "collision severity uses the documented DfT code list",
+      "observed": "values seen: [1, 2, 3] | missing: 0 | out of domain: 0",
+      "expected": "1 Fatal, 2 Serious, 3 Slight; every non-missing value must be in that set; missing or out-of-domain values are excluded and never labelled negative",
+      "passed": true,
+      "kind": "unit"
+    },
+    {
+      "check": "day of week follows the DfT calendar coding and matches the parsed date",
+      "observed": "values seen: [1, 2, 3, 4, 5, 6, 7] | compared rows: 513801 | mismatches: 0 | mismatch rate: 0.0",
+      "expected": "1 Sunday, 2 Monday, ... 7 Saturday; all seven codes present and the mismatch rate against the parsed date at or below 0.001 so a wrong weekday frame cannot hide",
+      "passed": true,
+      "kind": "unit"
+    },
+    {
+      "check": "collision key is present on every selected row",
+      "observed": "missing identifiers: 0",
+      "expected": "zero missing stable collision identifiers",
+      "passed": true
+    },
+    {
+      "check": "collision key is unique after de-duplication",
+      "observed": "source duplicate rows: 0 | output duplicate identifiers: 0",
+      "expected": "one row per collision; zero duplicate identifiers in the shipped rows",
+      "passed": true
+    },
+    {
+      "check": "speed limit is a posted road limit recorded in miles per hour",
+      "observed": "non-missing: 513798 | minimum: 20 | maximum: 70 | outside the standard set: 0 | nonstandard values: [] | standard share: 1.0",
+      "expected": "speeds are integral mph values; 20, 30, 40, 50, 60 and 70 are the posted limits, 99 is the published unknown code, negative codes are mapped to blank, and at least 99 percent of non-missing values fall in that published set",
+      "passed": true,
+      "kind": "unit"
+    },
+    {
+      "check": "road surface condition codes follow the current specification",
+      "observed": "observed codes across all shipped years: [1, 2, 3, 4, 5, 9] | 2024 and 2025 non-missing surface codes: 201114 | legacy oil-or-diesel and mud codes in 2024 and 2025 rows: 0 at share 0.0",
+      "expected": "dry, wet, snow, frost or ice and flood are the retained options; DfT removed the oil or diesel and mud options from road surface condition in the 2024 specification, so at most one percent of 2024-2025 surface codes may still be legacy codes, and any residue is reported rather than recoded",
+      "passed": true,
+      "kind": "unit"
+    },
+    {
+      "check": "harmonised conditions and carriageway hazards field is populated in every selected year",
+      "observed": "2021 rows 101087 with legacy site condition blank 351 harmonised hazard blank 325 surface blank 431; 2022 rows 106004 with legacy site condition blank 746 harmonised hazard blank 713 surface blank 694; 2023 rows 104258 with legacy site condition blank 3116 harmonised hazard blank 3086 surface blank 1064; 2024 rows 100927 with legacy site condition blank 59299 harmonised hazard blank 421 surface blank 704; 2025 rows 101525 with legacy site condition blank 87858 harmonised hazard blank 5346 surface blank 634 | carriageway_hazards populated share by year: 2021:0.9968, 2022:0.9933, 2023:0.9704, 2024:0.9958, 2025:0.9473",
+      "expected": "The live five-year bundle supplies the harmonised conditions and carriageway hazards column for every selected year; at least 90 percent of rows in each year must be non-missing, so the field is not structurally blank in the 2024 eval or 2025 holdout years. The legacy special conditions at site column is blank for most 2024-2025 rows and is not shipped.",
+      "passed": true
+    },
+    {
+      "check": "legacy 2011 site condition field and harmonised condition field are outside shipped inputs",
+      "observed": "shipped columns: collision_index, collision_datetime, speed_limit, light_conditions, weather_conditions, road_surface_conditions, first_road_class, road_type, urban_or_rural_area, trunk_road_flag, police_force, local_authority_ons_district, hour_of_day, day_of_week, month, ksi | legacy site condition blank counts by year: 2021:351 of 101087, 2022:746 of 106004, 2023:3116 of 104258, 2024:59299 of 100927, 2025:87858 of 101525",
+      "expected": "special_conditions_at_site is the 2011-format field and carriageway_hazards is the harmonised 2024 variable; both are read only for missingness diagnostics and neither may appear in the shipped column list, so no shipped feature inherits the 2024-2025 legacy blankness.",
+      "passed": true
+    },
+    {
+      "check": "every shipped feature column carries values",
+      "observed": "non-missing counts: speed_limit 513798, light_conditions 513767, weather_conditions 513789, road_surface_conditions 510274, first_road_class 513795, road_type 513801, urban_or_rural_area 513793, trunk_road_flag 477483, police_force 513801, local_authority_ons_district 513801, hour_of_day 513801, day_of_week 513801, month 513801 | empty feature columns: none | speed_limit worst year blank share 0.0, light_conditions worst year blank share 0.0002, weather_conditions worst year blank share 0.0001, road_surface_conditions worst year blank share 0.0102, first_road_class worst year blank share 0.0001, road_type worst year blank share 0.0, urban_or_rural_area worst year blank share 0.0001, trunk_road_flag worst year blank share 0.0718, police_force worst year blank share 0.0, local_authority_ons_district worst year blank share 0.0, hour_of_day worst year blank share 0.0, day_of_week worst year blank share 0.0, month worst year blank share 0.0",
+      "expected": "no declared feature is shipped as an empty or structurally blank column, and per-year blank shares are reported so an eval or holdout year with a collapsed feature is visible",
+      "passed": true
+    },
+    {
+      "check": "target is the declared binary killed-or-seriously-injured indicator",
+      "observed": "values: [0, 1] | positives: 124366 | rows: 513801 | rate: 0.2421",
+      "expected": "only 0 and 1; 1 for collision_severity 1 or 2 and 0 for 3, with no unknown outcome turned into a negative label",
+      "passed": true,
+      "kind": "unit"
+    },
+    {
+      "check": "target prevalence is inside the published collision-severity band",
+      "observed": "positive rate: 0.2421",
+      "expected": "publisher describes roughly a 75/25 slight versus killed-or-serious split for reported collisions; accept 0.10 to 0.45 as a sanity band frozen before any modelling",
+      "passed": true
+    },
+    {
+      "check": "missing feature codes are not imputed as zero",
+      "observed": "negative sentinels left: speed_limit 0, light_conditions 0, weather_conditions 0, road_surface_conditions 0, first_road_class 0, road_type 0, urban_or_rural_area 0, trunk_road_flag 0, police_force 0 | blank counts: speed_limit 3, light_conditions 34, weather_conditions 12, road_surface_conditions 3527, first_road_class 6, road_type 0, urban_or_rural_area 8, trunk_road_flag 36318, police_force 0",
+      "expected": "no negative sentinel survives; missing cells stay blank rather than being filled with zero",
+      "passed": true
+    },
+    {
+      "check": "shipped columns contain only the declared identifier, time, features and target",
+      "observed": "collision_index, collision_datetime, speed_limit, light_conditions, weather_conditions, road_surface_conditions, first_road_class, road_type, urban_or_rural_area, trunk_road_flag, police_force, local_authority_ons_district, hour_of_day, day_of_week, month, ksi",
+      "expected": "exactly this ordered column list: collision_index, collision_datetime, speed_limit, light_conditions, weather_conditions, road_surface_conditions, first_road_class, road_type, urban_or_rural_area, trunk_road_flag, police_force, local_authority_ons_district, hour_of_day, day_of_week, month, ksi",
+      "passed": true
+    },
+    {
+      "check": "target column carries the declared target name",
+      "observed": "ksi",
+      "expected": "the final header cell must equal the declared target name ksi",
+      "passed": true
+    },
+    {
+      "check": "no label source or post-outcome field is shipped as an input",
+      "observed": "forbidden columns present: none | label source shipped: no",
+      "expected": "no severity, casualty-count, vehicle-count or adjusted-severity column is an input",
+      "passed": true
+    },
+    {
+      "check": "shipped event timestamps parse",
+      "observed": "null timestamps: 0",
+      "expected": "zero null timestamps",
+      "passed": true
+    },
+    {
+      "check": "rows fall into exactly one fixed half-open split window",
+      "observed": "train: 311349, eval: 100927, holdout: 101525 | unassigned: 0 | multiply assigned: 0",
+      "expected": "train from 2021-01-01 up to but excluding 2024-01-01, eval from 2024-01-01 up to but excluding 2025-01-01, holdout from 2025-01-01 up to but excluding 2026-01-01; no overlap and no gaps",
+      "passed": true
+    },
+    {
+      "check": "split identifier sets are disjoint",
+      "observed": "overlapping identifiers: 0",
+      "expected": "zero identifiers shared across train, eval and holdout",
+      "passed": true
+    },
+    {
+      "check": "split target is binary and both classes are present: train",
+      "observed": "rows: 311349 | positives: 72653 | values: [0, 1]",
+      "expected": "both 0 and 1 present and nothing else",
+      "passed": true
+    },
+    {
+      "check": "split target is binary and both classes are present: eval",
+      "observed": "rows: 100927 | positives: 25069 | values: [0, 1]",
+      "expected": "both 0 and 1 present and nothing else",
+      "passed": true
+    },
+    {
+      "check": "split target is binary and both classes are present: holdout",
+      "observed": "rows: 101525 | positives: 26644 | values: [0, 1]",
+      "expected": "both 0 and 1 present and nothing else",
+      "passed": true
+    },
+    {
+      "check": "three CSV artifacts are nonempty",
+      "observed": "train: 22617720 bytes, eval: 7332887 bytes, holdout: 7376720 bytes",
+      "expected": "every written artifact is larger than zero bytes",
+      "passed": true
+    },
+    {
+      "check": "written CSV header equals the declared schema: train",
+      "observed": "collision_index, collision_datetime, speed_limit, light_conditions, weather_conditions, road_surface_conditions, first_road_class, road_type, urban_or_rural_area, trunk_road_flag, police_force, local_authority_ons_district, hour_of_day, day_of_week, month, ksi",
+      "expected": "collision_index, collision_datetime, speed_limit, light_conditions, weather_conditions, road_surface_conditions, first_road_class, road_type, urban_or_rural_area, trunk_road_flag, police_force, local_authority_ons_district, hour_of_day, day_of_week, month, ksi",
+      "passed": true
+    },
+    {
+      "check": "written CSV header target equals the declared target name: train",
+      "observed": "ksi",
+      "expected": "ksi",
+      "passed": true
+    },
+    {
+      "check": "written CSV row count round-trips: train",
+      "observed": "read back 311349 rows against 311349 constructed",
+      "expected": "identical row counts after the round trip",
+      "passed": true
+    },
+    {
+      "check": "written CSV target column is binary 0 and 1: train",
+      "observed": "0, 1",
+      "expected": "exactly the two values 0 and 1",
+      "passed": true
+    },
+    {
+      "check": "written CSV identifiers are nonempty and unique: train",
+      "observed": "blank 0 and duplicated 0",
+      "expected": "zero blank and zero duplicated identifiers",
+      "passed": true
+    },
+    {
+      "check": "written CSV header equals the declared schema: eval",
+      "observed": "collision_index, collision_datetime, speed_limit, light_conditions, weather_conditions, road_surface_conditions, first_road_class, road_type, urban_or_rural_area, trunk_road_flag, police_force, local_authority_ons_district, hour_of_day, day_of_week, month, ksi",
+      "expected": "collision_index, collision_datetime, speed_limit, light_conditions, weather_conditions, road_surface_conditions, first_road_class, road_type, urban_or_rural_area, trunk_road_flag, police_force, local_authority_ons_district, hour_of_day, day_of_week, month, ksi",
+      "passed": true
+    },
+    {
+      "check": "written CSV header target equals the declared target name: eval",
+      "observed": "ksi",
+      "expected": "ksi",
+      "passed": true
+    },
+    {
+      "check": "written CSV row count round-trips: eval",
+      "observed": "read back 100927 rows against 100927 constructed",
+      "expected": "identical row counts after the round trip",
+      "passed": true
+    },
+    {
+      "check": "written CSV target column is binary 0 and 1: eval",
+      "observed": "0, 1",
+      "expected": "exactly the two values 0 and 1",
+      "passed": true
+    },
+    {
+      "check": "written CSV identifiers are nonempty and unique: eval",
+      "observed": "blank 0 and duplicated 0",
+      "expected": "zero blank and zero duplicated identifiers",
+      "passed": true
+    },
+    {
+      "check": "written CSV header equals the declared schema: holdout",
+      "observed": "collision_index, collision_datetime, speed_limit, light_conditions, weather_conditions, road_surface_conditions, first_road_class, road_type, urban_or_rural_area, trunk_road_flag, police_force, local_authority_ons_district, hour_of_day, day_of_week, month, ksi",
+      "expected": "collision_index, collision_datetime, speed_limit, light_conditions, weather_conditions, road_surface_conditions, first_road_class, road_type, urban_or_rural_area, trunk_road_flag, police_force, local_authority_ons_district, hour_of_day, day_of_week, month, ksi",
+      "passed": true
+    },
+    {
+      "check": "written CSV header target equals the declared target name: holdout",
+      "observed": "ksi",
+      "expected": "ksi",
+      "passed": true
+    },
+    {
+      "check": "written CSV row count round-trips: holdout",
+      "observed": "read back 101525 rows against 101525 constructed",
+      "expected": "identical row counts after the round trip",
+      "passed": true
+    },
+    {
+      "check": "written CSV target column is binary 0 and 1: holdout",
+      "observed": "0, 1",
+      "expected": "exactly the two values 0 and 1",
+      "passed": true
+    },
+    {
+      "check": "written CSV identifiers are nonempty and unique: holdout",
+      "observed": "blank 0 and duplicated 0",
+      "expected": "zero blank and zero duplicated identifiers",
+      "passed": true
+    }
+  ]
+}
